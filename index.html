@@ -91,6 +91,7 @@
       .search-panel { margin-top: 32px; }
       .panel-title { margin: 0; font-size: 16px; }
       .panel-copy { margin: 7px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .amount-hint { margin-bottom: 0; }
       .field-label { display: block; margin: 15px 0 7px; color: #e5e5e9; font-size: 12px; font-weight: 700; }
       .text-field, .select-field {
         width: 100%;
@@ -216,7 +217,8 @@
                 <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Click here and type a name" autocomplete="off" required>
 
                 <label class="field-label" for="vbucks-amount">Choose a V-Bucks amount</label>
-                <input class="text-field" id="vbucks-amount" name="vbucksAmount" type="number" min="100" max="100000" step="100" value="1000" required>
+                <input class="text-field" id="vbucks-amount" name="vbucksAmount" type="text" inputmode="numeric" pattern="[0-9]+" value="1000" aria-describedby="amount-hint" required>
+                <p class="panel-copy amount-hint" id="amount-hint">Any positive whole number. No maximum.</p>
                 <button class="submit-button" type="submit">Search username</button>
               </form>
             </section>
@@ -313,15 +315,15 @@
           return;
         }
 
-        const amount = amountInput.valueAsNumber;
-        if (!Number.isSafeInteger(amount) || amount < 100 || amount > 100000 || amount % 100 !== 0) {
-          amountInput.setCustomValidity("Choose an amount from 100 to 100,000 in steps of 100.");
+        const amountText = amountInput.value.trim();
+        if (!/^[0-9]+$/.test(amountText) || BigInt(amountText) <= 0n) {
+          amountInput.setCustomValidity("Enter a positive whole number. There is no maximum.");
           amountInput.reportValidity();
           return;
         }
 
         const color = colors[Math.floor(Math.random() * colors.length)];
-        render({ name, platform: platformInput.value, amount, color });
+        render({ name, platform: platformInput.value, amount: BigInt(amountText), color });
       });
 
       render(null);
