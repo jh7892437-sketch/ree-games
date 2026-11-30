@@ -81,14 +81,14 @@
       }
       .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px var(--lime); }
 
-      .entry-panel, .terms-panel {
+      .search-panel, .terms-panel {
         padding: 22px;
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 14px;
         box-shadow: 0 10px 30px rgba(0,0,0,.12);
       }
-      .entry-panel { margin-top: 32px; }
+      .search-panel { margin-top: 32px; }
       .panel-title { margin: 0; font-size: 16px; }
       .panel-copy { margin: 7px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
       .field-label { display: block; margin: 15px 0 7px; color: #e5e5e9; font-size: 12px; font-weight: 700; }
@@ -166,7 +166,7 @@
         main { padding-top: 36px; }
         .page-layout { grid-template-columns: 1fr; gap: 18px; }
         .terms-panel { position: static; grid-row: 2; }
-        .entry-panel { margin-top: 25px; padding: 18px; }
+        .search-panel { margin-top: 25px; padding: 18px; }
       }
       @media (max-width: 420px) {
         header { align-items: center; }
@@ -196,14 +196,14 @@
             <section aria-labelledby="page-title">
               <div class="eyebrow">The lobby feed</div>
               <h1 id="page-title">V-Bucks<br>activity simulator</h1>
-              <p class="intro">Choose a platform, enter a made-up name, and add it to this fictional demo feed.</p>
+              <p class="intro">Choose a platform and search a made-up name to display one simulated result.</p>
               <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>SIMULATION ONLY</span></div>
             </section>
 
-            <section class="entry-panel" aria-labelledby="entry-title">
-              <h2 class="panel-title" id="entry-title">Add a player</h2>
-              <p class="panel-copy">Use any nickname you like. A random demo balance will appear with it.</p>
-              <form id="player-form">
+            <section class="search-panel" aria-labelledby="search-title">
+              <h2 class="panel-title" id="search-title">Search a player</h2>
+              <p class="panel-copy">This is a local simulation, not a lookup of real Fortnite accounts.</p>
+              <form id="search-form">
                 <label class="field-label" for="platform">Choose a platform</label>
                 <select class="select-field" id="platform" name="platform" required>
                   <option value="PS">PS</option>
@@ -211,19 +211,18 @@
                   <option value="PlayStation">PlayStation</option>
                 </select>
 
-                <label class="field-label" for="player-name">Enter a name</label>
+                <label class="field-label" for="player-name">Player name</label>
                 <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Type a made-up name" autocomplete="off" required>
-                <button class="submit-button" type="submit">Show my name</button>
+                <button class="submit-button" type="submit">Search name</button>
               </form>
             </section>
 
-            <section aria-labelledby="feed-title">
+            <section aria-labelledby="result-title">
               <div class="feed-heading">
-                <strong id="feed-title">Your demo players</strong>
-                <span id="feed-count">0 names</span>
+                <strong id="result-title">Search result</strong>
               </div>
-              <div class="feed" id="feed" aria-live="polite">
-                <div class="empty">No names yet. Choose a platform and add a name above to show it here.</div>
+              <div class="feed" id="search-result" aria-live="polite">
+                <div class="empty">Search a made-up name to show one simulated result here.</div>
               </div>
             </section>
           </div>
@@ -235,7 +234,7 @@
               <li>This is for entertainment only and is not affiliated with Epic Games or Fortnite.</li>
               <li>Names and balances are fictional. No V-Bucks are awarded, transferred, or redeemable.</li>
               <li>Enter made-up nicknames only. Never enter passwords or personal information.</li>
-              <li>Names are displayed only in this page session; they are not sent to a server or saved.</li>
+              <li>Searches are simulated locally. Names are not sent to a server or saved.</li>
             </ul>
           </aside>
         </div>
@@ -247,13 +246,11 @@
     </div>
 
     <script>
-      const form = document.querySelector("#player-form");
+      const form = document.querySelector("#search-form");
       const nameInput = document.querySelector("#player-name");
       const platformInput = document.querySelector("#platform");
-      const feed = document.querySelector("#feed");
-      const count = document.querySelector("#feed-count");
+      const resultPanel = document.querySelector("#search-result");
       const colors = [["#7c5cff", "#261b53"], ["#f26b8a", "#542635"], ["#3ba9a4", "#123e3c"], ["#e6a738", "#594018"], ["#4c83dd", "#1a3159"], ["#a15cc9", "#402252"]];
-      const entries = [];
 
       function addText(parent, tag, className, text) {
         const element = document.createElement(tag);
@@ -263,54 +260,51 @@
         return element;
       }
 
-      function render() {
-        feed.replaceChildren();
-        count.textContent = `${entries.length} ${entries.length === 1 ? "name" : "names"}`;
+      function render(result) {
+        resultPanel.replaceChildren();
 
-        if (entries.length === 0) {
-          addText(feed, "div", "empty", "No names yet. Choose a platform and add a name above to show it here.");
+        if (!result) {
+          addText(resultPanel, "div", "empty", "Search a made-up name to show one simulated result here.");
           return;
         }
 
-        entries.forEach((entry) => {
-          const card = document.createElement("article");
-          card.className = "card";
+        const card = document.createElement("article");
+        card.className = "card";
 
-          const avatar = addText(card, "div", "avatar", entry.name.slice(0, 2).toUpperCase());
-          avatar.setAttribute("aria-hidden", "true");
-          avatar.style.background = `linear-gradient(145deg, ${entry.color[0]}, ${entry.color[1]})`;
+        const avatar = addText(card, "div", "avatar", result.name.slice(0, 2).toUpperCase());
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.style.background = `linear-gradient(145deg, ${result.color[0]}, ${result.color[1]})`;
 
-          const details = document.createElement("div");
-          addText(details, "div", "player-name", entry.name);
-          addText(details, "div", "platform-name", `${entry.platform} · fictional player`);
-          card.append(details);
+        const details = document.createElement("div");
+        addText(details, "div", "player-name", result.name);
+        addText(details, "div", "platform-name", `${result.platform} · simulated result`);
+        card.append(details);
 
-          const amount = addText(card, "div", "amount", entry.amount.toLocaleString());
-          addText(amount, "small", "", "DEMO V-BUCKS");
-          feed.append(card);
-        });
+        const amount = addText(card, "div", "amount", result.amount.toLocaleString());
+        addText(amount, "small", "", "DEMO V-BUCKS");
+        resultPanel.append(card);
       }
 
-      nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
+      nameInput.addEventListener("input", () => {
+        nameInput.setCustomValidity("");
+        render(null);
+      });
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const name = nameInput.value.trim();
         if (!name) {
-          nameInput.setCustomValidity("Enter a made-up name to continue.");
+          nameInput.setCustomValidity("Enter a made-up name to search.");
           nameInput.reportValidity();
           return;
         }
 
         const amount = (Math.floor(Math.random() * 48) + 2) * 100;
         const color = colors[Math.floor(Math.random() * colors.length)];
-        entries.unshift({ name, platform: platformInput.value, amount, color });
-        render();
-        form.reset();
-        nameInput.focus();
+        render({ name, platform: platformInput.value, amount, color });
       });
 
-      render();
+      render(null);
     </script>
   </body>
 </html>
