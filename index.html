@@ -145,7 +145,8 @@
         font-size: 15px;
       }
       .player-name { overflow: hidden; color: #f0f0f3; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-      .platform-name { margin-top: 5px; color: var(--muted); font-size: 11px; }
+      .platform-profile { display: flex; align-items: center; gap: 7px; margin-top: 6px; color: var(--muted); font-size: 11px; }
+      .platform-mark { display: grid; min-width: 24px; height: 18px; place-items: center; padding: 0 4px; color: #fff; background: #3159a8; border-radius: 5px; font-size: 9px; font-weight: 850; }
       .amount { color: var(--lime); font-size: 15px; font-weight: 850; text-align: right; white-space: nowrap; }
       .amount small { display: block; margin-top: 4px; color: #777986; font-size: 10px; font-weight: 500; }
       .empty { padding: 25px 18px; color: var(--muted); background: rgba(255,255,255,.025); border: 1px dashed var(--line); border-radius: 12px; text-align: center; font-size: 13px; line-height: 1.6; }
@@ -196,13 +197,13 @@
             <section aria-labelledby="page-title">
               <div class="eyebrow">The lobby feed</div>
               <h1 id="page-title">V-Bucks<br>activity simulator</h1>
-              <p class="intro">Choose a platform and search a made-up name to display one simulated result.</p>
+              <p class="intro">Choose a platform, enter a made-up name and pick a demo amount to display one simulated result.</p>
               <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>SIMULATION ONLY</span></div>
             </section>
 
             <section class="search-panel" aria-labelledby="search-title">
               <h2 class="panel-title" id="search-title">Search a player</h2>
-              <p class="panel-copy">This is a local simulation, not a lookup of real Fortnite accounts.</p>
+              <p class="panel-copy">Pick the amount for your demo result. This does not look up real Fortnite accounts.</p>
               <form id="search-form">
                 <label class="field-label" for="platform">Choose a platform</label>
                 <select class="select-field" id="platform" name="platform" required>
@@ -213,6 +214,9 @@
 
                 <label class="field-label" for="player-name">Type a username</label>
                 <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Click here and type a name" autocomplete="off" required>
+
+                <label class="field-label" for="vbucks-amount">Choose a V-Bucks amount</label>
+                <input class="text-field" id="vbucks-amount" name="vbucksAmount" type="number" min="100" max="100000" step="100" value="1000" required>
                 <button class="submit-button" type="submit">Search username</button>
               </form>
             </section>
@@ -232,7 +236,7 @@
             <p>By using this demo, you agree that:</p>
             <ul>
               <li>This is for entertainment only and is not affiliated with Epic Games or Fortnite.</li>
-              <li>Names and balances are fictional. No V-Bucks are awarded, transferred, or redeemable.</li>
+              <li>Names, platform profiles, and chosen amounts are fictional. No V-Bucks are awarded, transferred, or redeemable.</li>
               <li>Enter made-up nicknames only. Never enter passwords or personal information.</li>
               <li>Searches are simulated locally. Names are not sent to a server or saved.</li>
             </ul>
@@ -249,8 +253,14 @@
       const form = document.querySelector("#search-form");
       const nameInput = document.querySelector("#player-name");
       const platformInput = document.querySelector("#platform");
+      const amountInput = document.querySelector("#vbucks-amount");
       const resultPanel = document.querySelector("#search-result");
       const colors = [["#7c5cff", "#261b53"], ["#f26b8a", "#542635"], ["#3ba9a4", "#123e3c"], ["#e6a738", "#594018"], ["#4c83dd", "#1a3159"], ["#a15cc9", "#402252"]];
+      const platformProfiles = {
+        PS: { mark: "PS", name: "PlayStation" },
+        Xbox: { mark: "X", name: "Xbox" },
+        PlayStation: { mark: "PS", name: "PlayStation" }
+      };
 
       function addText(parent, tag, className, text) {
         const element = document.createElement(tag);
@@ -277,13 +287,22 @@
 
         const details = document.createElement("div");
         addText(details, "div", "player-name", result.name);
-        addText(details, "div", "platform-name", `${result.platform} · simulated result`);
+        const profile = platformProfiles[result.platform];
+        const profileLine = document.createElement("div");
+        profileLine.className = "platform-profile";
+        const profileMark = addText(profileLine, "span", "platform-mark", profile.mark);
+        profileMark.setAttribute("aria-hidden", "true");
+        addText(profileLine, "span", "", `${profile.name} profile · simulated`);
+        details.append(profileLine);
         card.append(details);
 
         const amount = addText(card, "div", "amount", result.amount.toLocaleString());
         addText(amount, "small", "", "DEMO V-BUCKS");
         resultPanel.append(card);
       }
+
+      nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
+      amountInput.addEventListener("input", () => amountInput.setCustomValidity(""));
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -294,7 +313,13 @@
           return;
         }
 
-        const amount = (Math.floor(Math.random() * 48) + 2) * 100;
+        const amount = amountInput.valueAsNumber;
+        if (!Number.isSafeInteger(amount) || amount < 100 || amount > 100000 || amount % 100 !== 0) {
+          amountInput.setCustomValidity("Choose an amount from 100 to 100,000 in steps of 100.");
+          amountInput.reportValidity();
+          return;
+        }
+
         const color = colors[Math.floor(Math.random() * colors.length)];
         render({ name, platform: platformInput.value, amount, color });
       });
