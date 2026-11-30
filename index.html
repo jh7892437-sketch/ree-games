@@ -94,14 +94,14 @@
       .field-label { display: block; margin: 15px 0 7px; color: #e5e5e9; font-size: 12px; font-weight: 700; }
       .text-field, .select-field {
         width: 100%;
-        min-height: 44px;
+        min-height: 50px;
         padding: 10px 12px;
-        color: #f5f5f7;
-        background: #15161d;
-        border: 1px solid var(--line);
+        color: #101116;
+        background: #f5f5f7;
+        border: 1px solid rgba(201, 255, 87, .6);
         border-radius: 9px;
       }
-      .text-field::placeholder { color: #777986; }
+      .text-field::placeholder { color: #656772; }
       .text-field:focus, .select-field:focus { outline: 2px solid var(--lime); outline-offset: 2px; }
       .submit-button {
         width: 100%;
@@ -211,9 +211,9 @@
                   <option value="PlayStation">PlayStation</option>
                 </select>
 
-                <label class="field-label" for="player-name">Player name</label>
-                <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Type a made-up name" autocomplete="off" required>
-                <button class="submit-button" type="submit">Search name</button>
+                <label class="field-label" for="player-name">Type a username</label>
+                <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Click here and type a name" autocomplete="off" required>
+                <button class="submit-button" type="submit">Search username</button>
               </form>
             </section>
 
@@ -284,11 +284,6 @@
         addText(amount, "small", "", "DEMO V-BUCKS");
         resultPanel.append(card);
       }
-
-      nameInput.addEventListener("input", () => {
-        nameInput.setCustomValidity("");
-        render(null);
-      });
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
