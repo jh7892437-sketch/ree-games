@@ -60,6 +60,8 @@
         font-size: 19px;
         transform: rotate(-5deg);
       }
+      .header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+      .top-balance { color: var(--lime); font-size: 13px; font-weight: 900; letter-spacing: .08em; }
       .tagline { color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 
       main { padding: 48px 0 70px; }
@@ -164,6 +166,7 @@
       @media (max-width: 760px) {
         .shell { width: min(100% - 28px, 560px); }
         header { height: 66px; }
+        .top-balance { font-size: 11px; }
         .tagline { font-size: 10px; }
         main { padding-top: 36px; }
         .page-layout { grid-template-columns: 1fr; gap: 18px; }
@@ -174,6 +177,7 @@
         header { align-items: center; }
         .brand { gap: 8px; font-size: 12px; }
         .brand-mark { width: 30px; height: 30px; }
+        .top-balance { font-size: 10px; }
         .tagline { max-width: 112px; text-align: right; line-height: 1.4; }
         .card { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; padding: 12px; }
         .avatar { width: 38px; height: 38px; }
@@ -189,7 +193,10 @@
     <div class="shell">
       <header>
         <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><span>DROPZONE</span></div>
-        <span class="tagline">WE ALWAYS VIBIN</span>
+        <div class="header-meta">
+          <span class="top-balance">121M VBUCKS</span>
+          <span class="tagline">WE ALWAYS VIBIN</span>
+        </div>
       </header>
 
       <main>
@@ -217,8 +224,8 @@
                 <input class="text-field" id="player-name" name="playerName" type="text" maxlength="24" placeholder="Click here and type a name" autocomplete="off" required>
 
                 <label class="field-label" for="vbucks-amount">Choose a V-Bucks amount</label>
-                <input class="text-field" id="vbucks-amount" name="vbucksAmount" type="text" inputmode="numeric" pattern="[0-9]+" value="1000" aria-describedby="amount-hint" required>
-                <p class="panel-copy amount-hint" id="amount-hint">Any positive whole number. No maximum.</p>
+                <input class="text-field" id="vbucks-amount" name="vbucksAmount" type="text" placeholder="1000, 500K, 121M or 2B" autocomplete="off" aria-describedby="amount-hint" required>
+                <p class="panel-copy amount-hint" id="amount-hint">K = thousand · M = million · B = billion. No maximum.</p>
                 <button class="submit-button" type="submit">Search username</button>
               </form>
             </section>
@@ -272,6 +279,19 @@
         return element;
       }
 
+      function parseAmount(value) {
+        const match = value.trim().match(/^([0-9]+)(?:\.([0-9]+))?\s*([kmb])?$/i);
+        if (!match) return null;
+
+        const fraction = match[2] || "";
+        const multiplier = { k: 1000n, m: 1000000n, b: 1000000000n }[match[3]?.toLowerCase()] || 1n;
+        const scale = 10n ** BigInt(fraction.length);
+        const digits = BigInt(`${match[1]}${fraction}`);
+        const scaledAmount = digits * multiplier;
+        if (scaledAmount % scale !== 0n) return null;
+        return scaledAmount / scale;
+      }
+
       function render(result) {
         resultPanel.replaceChildren();
 
@@ -315,15 +335,15 @@
           return;
         }
 
-        const amountText = amountInput.value.trim();
-        if (!/^[0-9]+$/.test(amountText) || BigInt(amountText) <= 0n) {
-          amountInput.setCustomValidity("Enter a positive whole number. There is no maximum.");
+        const amount = parseAmount(amountInput.value);
+        if (amount === null || amount <= 0n) {
+          amountInput.setCustomValidity("Enter a positive amount, optionally ending in K, M, or B.");
           amountInput.reportValidity();
           return;
         }
 
         const color = colors[Math.floor(Math.random() * colors.length)];
-        render({ name, platform: platformInput.value, amount: BigInt(amountText), color });
+        render({ name, platform: platformInput.value, amount, color });
       });
 
       render(null);
