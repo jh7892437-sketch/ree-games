@@ -62,6 +62,7 @@
       }
       .header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
       .top-balance { color: var(--lime); font-size: 13px; font-weight: 900; letter-spacing: .08em; }
+      .balance-caption { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .1em; }
       .tagline { color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 
       main { padding: 48px 0 70px; }
@@ -121,6 +122,30 @@
       .submit-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
       button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 
+      .gift-panel {
+        margin-top: 10px;
+        padding: 18px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+      }
+      .gift-title { margin: 0; font-size: 14px; }
+      .gift-copy { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .gift-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+      .gift-row .field-label { margin-top: 0; }
+      .gift-button {
+        min-height: 50px;
+        padding: 0 18px;
+        color: #171a0f;
+        background: var(--lime);
+        border: 0;
+        border-radius: 9px;
+        cursor: pointer;
+        font-weight: 850;
+      }
+      .gift-button:hover { filter: brightness(1.08); }
+      .gift-status { min-height: 1em; margin: 12px 0 0; color: #dce8c5; font-size: 12px; line-height: 1.5; }
+
       .feed-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 3px 13px; color: var(--muted); font-size: 12px; }
       .feed-heading strong { color: #e5e5e9; font-size: 14px; }
       .feed { display: grid; gap: 10px; }
@@ -172,6 +197,8 @@
         .page-layout { grid-template-columns: 1fr; gap: 18px; }
         .terms-panel { position: static; grid-row: 2; }
         .search-panel { margin-top: 25px; padding: 18px; }
+        .gift-row { grid-template-columns: 1fr; }
+        .gift-button { width: 100%; }
       }
       @media (max-width: 420px) {
         header { align-items: center; }
@@ -194,7 +221,8 @@
       <header>
         <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><span>DROPZONE</span></div>
         <div class="header-meta">
-          <span class="top-balance">121M VBUCKS</span>
+          <span class="top-balance" id="top-balance">121M VBUCKS</span>
+          <span class="balance-caption">DEMO BALANCE</span>
           <span class="tagline">WE ALWAYS VIBIN</span>
         </div>
       </header>
@@ -246,6 +274,7 @@
             <ul>
               <li>This is for entertainment only and is not affiliated with Epic Games or Fortnite.</li>
               <li>Names, platform profiles, and chosen amounts are fictional. No V-Bucks are awarded, transferred, or redeemable.</li>
+              <li>The Gift button only changes the on-page demo balance. It does not send V-Bucks to anyone.</li>
               <li>Enter made-up nicknames only. Never enter passwords or personal information.</li>
               <li>Searches are simulated locally. Names are not sent to a server or saved.</li>
             </ul>
@@ -263,8 +292,10 @@
       const nameInput = document.querySelector("#player-name");
       const platformInput = document.querySelector("#platform");
       const amountInput = document.querySelector("#vbucks-amount");
+      const topBalance = document.querySelector("#top-balance");
       const resultPanel = document.querySelector("#search-result");
       const colors = [["#7c5cff", "#261b53"], ["#f26b8a", "#542635"], ["#3ba9a4", "#123e3c"], ["#e6a738", "#594018"], ["#4c83dd", "#1a3159"], ["#a15cc9", "#402252"]];
+      let demoBalance = 121000000n;
       const platformProfiles = {
         PS: { mark: "PS", name: "PlayStation" },
         Xbox: { mark: "X", name: "Xbox" },
@@ -290,6 +321,22 @@
         const scaledAmount = digits * multiplier;
         if (scaledAmount % scale !== 0n) return null;
         return scaledAmount / scale;
+      }
+
+      function compactAmount(amount) {
+        for (const [divisor, suffix] of [[1000000000n, "B"], [1000000n, "M"], [1000n, "K"]]) {
+          if (amount >= divisor) {
+            const whole = amount / divisor;
+            const decimal = (amount % divisor) * 10n / divisor;
+            return `${whole}${decimal ? `.${decimal}` : ""}${suffix}`;
+          }
+        }
+        return amount.toLocaleString();
+      }
+
+      function updateDemoBalance() {
+        topBalance.textContent = `${compactAmount(demoBalance)} VBUCKS`;
+        topBalance.setAttribute("aria-label", `${demoBalance.toLocaleString()} demo V-Bucks remaining`);
       }
 
       function render(result) {
@@ -321,6 +368,54 @@
         const amount = addText(card, "div", "amount", result.amount.toLocaleString());
         addText(amount, "small", "", "DEMO V-BUCKS");
         resultPanel.append(card);
+
+        const giftPanel = document.createElement("section");
+        giftPanel.className = "gift-panel";
+        addText(giftPanel, "h3", "gift-title", "Gift this player");
+        addText(giftPanel, "p", "gift-copy", "Choose an amount from your demo balance. This is only a simulation.");
+
+        const giftRow = document.createElement("div");
+        giftRow.className = "gift-row";
+        const giftField = document.createElement("div");
+        const giftLabel = addText(giftField, "label", "field-label", "Amount to gift");
+        giftLabel.htmlFor = "gift-amount";
+        const giftInput = document.createElement("input");
+        giftInput.className = "text-field";
+        giftInput.id = "gift-amount";
+        giftInput.type = "text";
+        giftInput.placeholder = "e.g. 500K, 1M or 2B";
+        giftInput.autocomplete = "off";
+        giftInput.required = true;
+        giftField.append(giftInput);
+        giftRow.append(giftField);
+
+        const giftButton = addText(giftRow, "button", "gift-button", "Gift V-Bucks");
+        giftButton.type = "button";
+        giftRow.append(giftButton);
+        giftPanel.append(giftRow);
+        const giftStatus = addText(giftPanel, "p", "gift-status", "");
+        giftStatus.setAttribute("aria-live", "polite");
+        resultPanel.append(giftPanel);
+
+        giftInput.addEventListener("input", () => giftInput.setCustomValidity(""));
+        giftButton.addEventListener("click", () => {
+          const giftAmount = parseAmount(giftInput.value);
+          if (giftAmount === null || giftAmount <= 0n) {
+            giftInput.setCustomValidity("Enter a positive amount, optionally ending in K, M, or B.");
+            giftInput.reportValidity();
+            return;
+          }
+          if (giftAmount > demoBalance) {
+            giftInput.setCustomValidity(`Gift amount exceeds your remaining demo balance of ${demoBalance.toLocaleString()}.`);
+            giftInput.reportValidity();
+            return;
+          }
+
+          demoBalance -= giftAmount;
+          updateDemoBalance();
+          giftStatus.textContent = `Gifted ${giftAmount.toLocaleString()} demo V-Bucks to ${result.name}. No real V-Bucks were sent.`;
+          giftInput.value = "";
+        });
       }
 
       nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
@@ -346,6 +441,7 @@
         render({ name, platform: platformInput.value, amount, color });
       });
 
+      updateDemoBalance();
       render(null);
     </script>
   </body>
