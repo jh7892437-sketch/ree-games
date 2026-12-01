@@ -146,6 +146,25 @@
       .gift-button:hover { filter: brightness(1.08); }
       .gift-status { min-height: 1em; margin: 12px 0 0; color: #dce8c5; font-size: 12px; line-height: 1.5; }
 
+      .bonus-dialog {
+        width: min(420px, calc(100% - 32px));
+        padding: 0;
+        color: #f5f5f7;
+        background: #1a1c25;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 24px 80px rgba(0,0,0,.55);
+      }
+      .bonus-dialog::backdrop { background: rgba(5,6,10,.78); backdrop-filter: blur(4px); }
+      .bonus-content { padding: 24px; }
+      .bonus-content h2 { margin: 0; font-size: 20px; }
+      .bonus-content p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .bonus-status { min-height: 1.4em; color: #dce8c5 !important; }
+      .bonus-actions { display: flex; gap: 10px; }
+      .bonus-actions button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; cursor: pointer; font-weight: 800; }
+      .bonus-submit { color: #171a0f; background: var(--lime); }
+      .bonus-close { color: #f5f5f7; background: rgba(255,255,255,.09); }
+
       .feed-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 3px 13px; color: var(--muted); font-size: 12px; }
       .feed-heading strong { color: #e5e5e9; font-size: 14px; }
       .feed { display: grid; gap: 10px; }
@@ -275,6 +294,7 @@
               <li>This is for entertainment only and is not affiliated with Epic Games or Fortnite.</li>
               <li>Names, platform profiles, and chosen amounts are fictional. No V-Bucks are awarded, transferred, or redeemable.</li>
               <li>The Gift button only changes the on-page demo balance. It does not send V-Bucks to anyone.</li>
+              <li>Press 4 four times outside a text field and enter VIBIN44 to add 800M fictional demo V-Bucks. The password is visible in this public page's code.</li>
               <li>Enter made-up nicknames only. Never enter passwords or personal information.</li>
               <li>Searches are simulated locally. Names are not sent to a server or saved.</li>
             </ul>
@@ -287,6 +307,20 @@
       </main>
     </div>
 
+    <dialog class="bonus-dialog" id="bonus-dialog" aria-labelledby="bonus-title">
+      <form class="bonus-content" id="bonus-form">
+        <h2 id="bonus-title">Demo bonus</h2>
+        <p>Enter the demo password to add 800M fictional V-Bucks to your balance. This password is not secure.</p>
+        <label class="field-label" for="bonus-password">Demo password</label>
+        <input class="text-field" id="bonus-password" name="password" type="password" autocomplete="off" required>
+        <p class="bonus-status" id="bonus-status" aria-live="polite"></p>
+        <div class="bonus-actions">
+          <button class="bonus-submit" type="submit">Add 800M</button>
+          <button class="bonus-close" id="bonus-close" type="button">Close</button>
+        </div>
+      </form>
+    </dialog>
+
     <script>
       const form = document.querySelector("#search-form");
       const nameInput = document.querySelector("#player-name");
@@ -294,8 +328,17 @@
       const amountInput = document.querySelector("#vbucks-amount");
       const topBalance = document.querySelector("#top-balance");
       const resultPanel = document.querySelector("#search-result");
+      const bonusDialog = document.querySelector("#bonus-dialog");
+      const bonusForm = document.querySelector("#bonus-form");
+      const bonusPassword = document.querySelector("#bonus-password");
+      const bonusStatus = document.querySelector("#bonus-status");
+      const bonusClose = document.querySelector("#bonus-close");
       const colors = [["#7c5cff", "#261b53"], ["#f26b8a", "#542635"], ["#3ba9a4", "#123e3c"], ["#e6a738", "#594018"], ["#4c83dd", "#1a3159"], ["#a15cc9", "#402252"]];
+      const DEMO_BONUS_PASSWORD = "VIBIN44";
+      const DEMO_BONUS_AMOUNT = 800000000n;
       let demoBalance = 121000000n;
+      let fourKeyPresses = 0;
+      let lastFourKeyPress = 0;
       const platformProfiles = {
         PS: { mark: "PS", name: "PlayStation" },
         Xbox: { mark: "X", name: "Xbox" },
@@ -440,6 +483,51 @@
         const color = colors[Math.floor(Math.random() * colors.length)];
         render({ name, platform: platformInput.value, amount, color });
       });
+
+      document.addEventListener("keydown", (event) => {
+        const target = event.target;
+        if (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) {
+          fourKeyPresses = 0;
+          return;
+        }
+        if (event.repeat) return;
+
+        if (event.key !== "4") {
+          fourKeyPresses = 0;
+          return;
+        }
+
+        const now = Date.now();
+        fourKeyPresses = now - lastFourKeyPress <= 1500 ? fourKeyPresses + 1 : 1;
+        lastFourKeyPress = now;
+        if (fourKeyPresses === 4) {
+          fourKeyPresses = 0;
+          bonusPassword.value = "";
+          bonusStatus.textContent = "";
+          bonusDialog.showModal();
+          bonusPassword.focus();
+        }
+      });
+
+      bonusForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (bonusPassword.value !== DEMO_BONUS_PASSWORD) {
+          bonusStatus.textContent = "That demo password is not correct. Try again.";
+          bonusPassword.select();
+          return;
+        }
+
+        demoBalance += DEMO_BONUS_AMOUNT;
+        updateDemoBalance();
+        bonusStatus.textContent = `Added ${DEMO_BONUS_AMOUNT.toLocaleString()} demo V-Bucks. Enter the password again for another bonus.`;
+        bonusPassword.value = "";
+        bonusPassword.focus();
+      });
+
+      bonusPassword.addEventListener("input", () => {
+        bonusStatus.textContent = "";
+      });
+      bonusClose.addEventListener("click", () => bonusDialog.close());
 
       updateDemoBalance();
       render(null);
